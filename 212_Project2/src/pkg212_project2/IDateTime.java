@@ -1,3 +1,4 @@
+package pkg212_project2;
 /**
  * Minimal date/time abstraction used by time slots.
  * Implementations must define chronological ordering via compareTo.

@@ -1,3 +1,5 @@
+package pkg212_project2;
+
 /**
  * A shared ride. Participants are stored in a BST keyed by rider ID.
  */

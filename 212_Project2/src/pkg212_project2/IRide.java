@@ -1,3 +1,5 @@
+package pkg212_project2;
+
 /**
  * A ride. Rides are immutable and compared by ride ID.
  */

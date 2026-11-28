@@ -1,3 +1,5 @@
+package pkg212_project2;
+
 /**
  * The set of vehicle types a driver's vehicle may be. (Unchanged from Phase 1.)
  * Like every Java enum, VehicleType implements Comparable<VehicleType>

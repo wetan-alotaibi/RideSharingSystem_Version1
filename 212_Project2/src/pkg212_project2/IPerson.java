@@ -1,3 +1,5 @@
+package pkg212_project2;
+
 /**
  * Fields and behavior shared by riders and drivers.
  */

@@ -1,3 +1,5 @@
+package pkg212_project2;
+
 /**
  * A rider. Riders are compared by ID.
  */

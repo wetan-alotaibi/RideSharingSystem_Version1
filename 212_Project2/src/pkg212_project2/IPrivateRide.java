@@ -1,3 +1,5 @@
+package pkg212_project2;
+
 /**
  * A private ride with exactly one rider.
  */

@@ -1,3 +1,5 @@
+package pkg212_project2;
+
 /**
  * The Ride-Sharing System (Phase 2). It must store its data in the BST indexes
  * listed in Section 2.3 of the assignment. Ride IDs are assigned 1, 2, 3, ...
