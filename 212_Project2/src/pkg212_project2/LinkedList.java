@@ -1,5 +1,5 @@
 
-package com.mycompany.project1;
+package pkg212_project2;
 
 public class LinkedList <T> implements List <T> {
     
