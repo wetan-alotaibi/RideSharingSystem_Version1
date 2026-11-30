@@ -24,16 +24,16 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     public RideSharingSystem () {
         ridersById = new BST <Integer, IRider> () ;
-        ridersByName = new BST <String, BST <Integer, IRider>> () ;
-        ridersByHomeCity = new BST <String, BST <Integer, IRider>> () ;
+        ridersByName = new BST <String, IBST <Integer, IRider>> () ;
+        ridersByHomeCity = new BST <String, IBST <Integer, IRider>> () ;
         
         driversById = new BST <Integer, IDriver> () ;
         driversByPlate = new BST <String, IDriver> () ;
-        driversByVehicleType = new BST <IDateTime, BST <Integer, IRide>> () ;
+        driversByVehicleType = new BST <VehicleType, IBST <Integer, IDriver>> () ;
         
         ridesById = new BST <Integer, IRide> () ;
-        ridesByPickupLocation = new BST <String, BST <Integer, IRide>> () ;
-        ridesByPickupTime = new BST <IDateTime, BST <Integer, IRide>> () ;
+        ridesByPickupLocation = new BST <String, IBST <Integer, IRide>> () ;
+        ridesByPickupTime = new BST <IDateTime, IBST <Integer, IRide>> () ;
         
         nextRideId = 1 ;     
     }
@@ -46,7 +46,7 @@ public class RideSharingSystem implements IRideSharingSystem {
             while ( file.hasNextLine() ) {
                 String [] f = file.nextLine().split(",") ;
                 try {
-                    if ( addRider ( new Rider ( Integer.parseInt ( f[0], f[1], f[2], f[3], f[4] ) ) ) )
+                    if ( addRider ( new Rider ( Integer.parseInt ( f[0] ) , f[1], f[2], f[3], f[4]  ) ) )
                         count ++ ;
                 }
                 catch (Exception e) {   }
@@ -68,7 +68,7 @@ public class RideSharingSystem implements IRideSharingSystem {
                 String [] f = file.nextLine().split(",") ;
                 try {
                     VehicleType type = VehicleType.valueOf ( f[4] ) ;
-                    if ( addDriver ( new Driver ( Integer.parseInt ( f[0], f[1], f[2], f[3], type ) ) ) )
+                    if ( addDriver ( new Driver ( Integer.parseInt ( f[0] ) , f[1], f[2], f[3], type ) ) )
                          count ++ ;
                 }
                 catch (Exception e) {  }
@@ -89,10 +89,10 @@ public class RideSharingSystem implements IRideSharingSystem {
             while ( file.hasNextLine() ) {
                 String [] f = file.nextLine().split(",") ;
                 try {
-                    ITimeSlot slot = new TimeSlot ( DateTime.parse ( f[2], DateTime.parse( f[3] ) ) ;
+                    ITimeSlot slot = new TimeSlot ( DateTime.parse ( f[2] ) , DateTime.parse( f[3] ) ) ;
                     int driverId = Integer.parseInt ( f[5] ) ;
                     int rideId = -1 ;
-                    if ( f[0].equals("Private") ) {
+                    if ( f[0].equals("PRIVATE") ) {
                         int riderId = Integer.parseInt( f[6] ) ;
                         rideId = schedulePrivateRide ( f[1], f[4], slot, riderId, driverId ) ;
                     }
@@ -232,7 +232,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         
         driversById.removeKey ( driverId ) ;
         driversByPlate.removeKey ( driver.getVehiclePlate() ) ;
-        removeFromIndex ( driversByVehicleType , driver.getVehiclePlate() , driverId ) ;
+        removeFromIndex ( driversByVehicleType , driver.getVehicleType() , driverId ) ;
         return true ;
     }
     
@@ -257,7 +257,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         nextRideId ++ ;
         rider.getSchedule().insert ( timeSlot, ride ) ;
         driver.getSchedule().insert ( timeSlot, ride ) ;
-        addRideIndexes ( ride ) ;
+        addRideToIndexes ( ride ) ;
         return ride.getRideId () ;
     }
     
@@ -314,7 +314,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         
         if ( ! riders.empty() ) {
             riders.findFirst() ;
-            while ( ! riders.empty() ) {
+            while ( ! riders.last() ) {
                 addRides ( found, riders.retrieve() ) ;
                 riders.findNext() ;
             }
@@ -470,14 +470,15 @@ public class RideSharingSystem implements IRideSharingSystem {
             
             if ( shared.isEmpty() )
                 deleteRide (ride);
-            else
-                deleteRide (ride);
-        }
+            }
+        else
+            deleteRide (ride);
+       
     }
   
 
     
-    private void addRideIndexes ( IRide ride ) {
+    private void addRideToIndexes ( IRide ride ) {
         ridesById.insert ( ride.getRideId(), ride ) ;
         addToIndex ( ridesByPickupTime, ride.getTimeSlot().getStart(), ride.getRideId(), ride ) ;
         addToIndex ( ridesByPickupLocation, ride.getPickupLocation(), ride.getRideId(), ride ) ;
