@@ -119,9 +119,7 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     public boolean addRider( IRider rider ) {
-       if ( rider == null )
-           return false ;
-       if ( ridersById.findKey ( rider.getId() ) )
+       if ( rider == null || ridersById.findKey ( rider.getId() ) )
            return false ;
        
        ridersById.insert(rider.getId(), rider ) ;
@@ -177,15 +175,9 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     public boolean addDriver ( IDriver driver ) {
-        if ( driver == null )
+        if ( driver == null || driversById.findKey(driver.getId()) || driversByPlate.findKey(driver.getVehiclePlate()) )
             return false ;
-        
-        if ( driversById.findKey(driver.getId()) )
-            return false ;
-        
-        if ( driversByPlate.findKey(driver.getVehiclePlate()) )
-            return false ;
-        
+
         driversById.insert ( driver.getId() , driver ) ;
         driversByPlate.insert ( driver.getVehiclePlate() , driver ) ;
         addToIndex ( driversByVehicleType , driver.getVehicleType() , driver.getId() , driver ) ;
@@ -239,18 +231,13 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     public int schedulePrivateRide( String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId, int driverId ) {
-        if ( timeSlot == null )
-            return -1 ;
         IRider rider = searchRiderById ( riderId ) ;
         IDriver driver = searchDriverById ( driverId ) ;
         
-        if ( rider == null || driver == null )
+        if ( timeSlot == null || rider == null || driver == null )
             return -1 ;
         
-        if ( rider.getSchedule().findKey(timeSlot) )
-            return -1 ;
-        
-        if ( driver.getSchedule().findKey(timeSlot) )
+        if ( rider.getSchedule().findKey(timeSlot) || driver.getSchedule().findKey(timeSlot) )
             return -1 ;
         
         IRide ride = new PrivateRide ( nextRideId, pickupLocation, dropoffLocation, timeSlot, rider, driver ) ;
@@ -264,10 +251,9 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     public int scheduleSharedRide ( String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int[] riderIds, int driverId ) {
-        if ( timeSlot == null || riderIds == null )
+        if ( timeSlot == null || riderIds == null || riderIds.length < 2 )
             return -1 ;
-        if ( riderIds.length < 2 )
-            return -1 ;
+
         IDriver driver = searchDriverById( driverId ) ;
 
         if ( driver == null || driver.getSchedule().findKey(timeSlot) )
@@ -331,11 +317,12 @@ public class RideSharingSystem implements IRideSharingSystem {
         if ( rides.empty() )
             return ;
         rides.findFirst() ;
-        while ( !rides.last() ) {
+        while ( true ) {
             found.insert( rides.retrieve().getRideId(), rides.retrieve() ) ;
+            if ( rides.last() )
+                break ;
             rides.findNext () ;
         }
-        found.insert ( rides.retrieve().getRideId(), rides.retrieve() ) ;
     }
     
     
@@ -464,15 +451,15 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     private void leaveRide ( IRider rider, IRide ride ) {
         if ( ride instanceof ISharedRide ) {
-            ISharedRide shared = (ISharedRide) ride;
-            shared.removeParticipantById(rider.getId());
+            ISharedRide shared = ( ISharedRide ) ride;
+            shared.removeParticipantById( rider.getId() );
             rider.getSchedule().removeKey(ride.getTimeSlot());
             
-            if ( shared.isEmpty() )
-                deleteRide (ride);
+            if ( ! shared.isEmpty() )
+                return ;
             }
-        else
-            deleteRide (ride);
+        
+        deleteRide (ride);
        
     }
   
@@ -554,13 +541,12 @@ public class RideSharingSystem implements IRideSharingSystem {
     private <K extends Comparable<K>, T> void removeFromIndex(IBST<K, IBST<Integer, T>> index, K key, int id) {
         if ( ! index.findKey ( key ))
             return ;
-        else {
+        
             IBST <Integer, T> inner = index.retrieve() ;
             inner.removeKey ( id ) ;
             
             if ( inner.empty() )
                 index.removeKey( key ) ;
-        }
     }
     
     
