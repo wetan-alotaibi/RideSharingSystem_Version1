@@ -2,7 +2,7 @@
 
 A ride-sharing management system written in **Java**. It manages riders, drivers, and both private and shared rides, and it checks every booking rule itself. All lookups run on custom **binary search tree (BST)** indexes instead of Java's built-in collections.
 
-> Course project: _[course name / code]_ · _[university]_ · _[semester / year]_
+> Course project: _[Data structure / csc212]_ · _[KSU]_ · _[1st / 2026-2027]_
 
 ---
 
@@ -160,10 +160,4 @@ system.removeRider(riderId);
    ```bash
    java Main
    ```
-
----
-
-## Author
-
-**_[Your name]_** · [GitHub](https://github.com/your-username) · [LinkedIn](https://linkedin.com/in/your-profile)
 
