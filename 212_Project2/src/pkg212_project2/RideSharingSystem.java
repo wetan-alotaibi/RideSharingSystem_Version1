@@ -21,6 +21,8 @@ public class RideSharingSystem implements IRideSharingSystem {
 
     private int nextRideId ;
     
+    // BONUS switch: true = the ID indexes are balanced, false = normal Phase 2 loading.
+    private boolean balanced ;
     
     public RideSharingSystem () {
         ridersById = new BST <Integer, IRider> () ;
@@ -35,11 +37,21 @@ public class RideSharingSystem implements IRideSharingSystem {
         ridesByPickupLocation = new BST <String, IBST <Integer, IRide>> () ;
         ridesByPickupTime = new BST <IDateTime, IBST <Integer, IRide>> () ;
         
-        nextRideId = 1 ;     
+        nextRideId = 1 ;   
+        balanced = false ;
     }
+    
+    
+    // build balanced rider-ID, driver-ID and ride-ID indexes.
+    public RideSharingSystem ( boolean balanced ) {
+        this () ;
+        this.balanced = balanced ;
+    }
+    
     
     // reading data
         public int loadRidersFromCSV ( String ridersFilePath ) {
+           
         int count = 0 ;
         try {
             Scanner file = new Scanner ( new File ( ridersFilePath ) ) ;
@@ -52,6 +64,8 @@ public class RideSharingSystem implements IRideSharingSystem {
                 catch (Exception e) {   }
             }
             file.close() ;
+            if ( balanced )                                
+                ridersById = balance ( ridersById ) ;
             return count ;
         }
         catch (FileNotFoundException ex) {
@@ -61,6 +75,7 @@ public class RideSharingSystem implements IRideSharingSystem {
       
     // reading data
     public int loadDriversFromCSV ( String driversFilePath ) {
+        
         int count = 0 ;
         try {
             Scanner file = new Scanner ( new File ( driversFilePath ) ) ;
@@ -74,6 +89,8 @@ public class RideSharingSystem implements IRideSharingSystem {
                 catch (Exception e) {  }
             }
         file.close() ;
+        if ( balanced )                                    
+            driversById = balance ( driversById ) ;
         return count ;
         }
         catch (FileNotFoundException ex) {
@@ -110,6 +127,8 @@ public class RideSharingSystem implements IRideSharingSystem {
                 catch (Exception e) { }
             }
             file.close();
+            if ( balanced )                                // BONUS
+                ridesById = balance ( ridesById ) ;
             return count;
         } 
         catch ( FileNotFoundException e ) {
@@ -555,6 +574,50 @@ public class RideSharingSystem implements IRideSharingSystem {
         if ( ! index.findKey( key ) )
             return new LinkedList <T> () ;
         return index.retrieve().inOrder() ;
+    }
+    
+    
+    
+    
+    // Bonus helper method
+    private <T> IBST<Integer, T> balance(IBST<Integer, T> tree) {
+        int n = tree.size();
+
+        // 1. Copy the records into an array, sorted by ID.
+        Object[] a = new Object[n];
+        LinkedList<T> list = tree.inOrder();
+        if (!list.empty()) {
+            list.findFirst();
+            for (int i = 0; i < n; i++) {
+                a[i] = list.retrieve();
+                if (!list.last())
+                    list.findNext();
+            }
+        }
+
+        // 2. Insert middle-first into a new tree.
+        IBST<Integer, T> result = new BST<Integer, T>();
+        int[] lo = new int[n + 1], hi = new int[n + 1];
+        lo[0] = 0;
+        hi[0] = n - 1;
+        int top = 1;
+        while (top > 0) {
+            top--;
+            int l = lo[top], h = hi[top];
+            if (l > h)
+                continue;
+            int mid = (l + h) / 2;
+            T x = (T) a[mid];
+            int key = (x instanceof IPerson) ? ((IPerson) x).getId() : ((IRide) x).getRideId();
+            result.insert(key, x);
+            lo[top] = mid + 1;  
+            hi[top] = h;        
+            top++;   // right half (done second)
+            lo[top] = l;        
+            hi[top] = mid - 1;  
+            top++;   // left half (done first)
+        }
+        return result;
     }
     
 }
