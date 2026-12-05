@@ -7,23 +7,29 @@ import java.util.Scanner;
 
 public class RideSharingSystem implements IRideSharingSystem {
     
+    // rider indexes
     private IBST <Integer, IRider> ridersById ;
     private IBST <String, IBST <Integer, IRider>> ridersByName ;
     private IBST <String, IBST <Integer, IRider>> ridersByHomeCity ;
     
+    // driver indexes
     private IBST <Integer, IDriver> driversById ;
     private IBST <String, IDriver> driversByPlate ;
     private IBST <VehicleType, IBST<Integer, IDriver>> driversByVehicleType ;
     
+    // ride indexes
     private IBST <Integer, IRide> ridesById ;
     private IBST <String, IBST <Integer, IRide>> ridesByPickupLocation ;
     private IBST <IDateTime, IBST <Integer, IRide>> ridesByPickupTime ;
 
+    // // ID given to the next ride that is scheduled successfully (1, 2, 3, ...; never reused)
     private int nextRideId ;
     
     // BONUS switch: true = the ID indexes are balanced, false = normal Phase 2 loading.
     private boolean balanced ;
     
+    
+    // Creates an empty system: all nine indexes are empty BSTs.
     public RideSharingSystem () {
         ridersById = new BST <Integer, IRider> () ;
         ridersByName = new BST <String, IBST <Integer, IRider>> () ;
@@ -49,8 +55,9 @@ public class RideSharingSystem implements IRideSharingSystem {
     }
     
     
-    // reading data
-        public int loadRidersFromCSV ( String ridersFilePath ) {
+    // Reads riders from the CSV file (id,name,email,phone,homeCity), one per line.
+    // Returns the number of riders added, or -1 if the file cannot be opened.
+    public int loadRidersFromCSV ( String ridersFilePath ) {
            
         int count = 0 ;
         try {
@@ -61,7 +68,7 @@ public class RideSharingSystem implements IRideSharingSystem {
                     if ( addRider ( new Rider ( Integer.parseInt ( f[0] ) , f[1], f[2], f[3], f[4]  ) ) )
                         count ++ ;
                 }
-                catch (Exception e) {   }
+                catch (Exception e) {   }   // invalid line: skip it
             }
             file.close() ;
             if ( balanced )                                
@@ -73,7 +80,10 @@ public class RideSharingSystem implements IRideSharingSystem {
         }  
     }
       
-    // reading data
+    
+    
+    // Reads drivers from the CSV file (id,name,phone,plate,vehicleType), one per line.
+    // Returns the number of drivers added, or -1 if the file cannot be opened.    
     public int loadDriversFromCSV ( String driversFilePath ) {
         
         int count = 0 ;
@@ -98,7 +108,11 @@ public class RideSharingSystem implements IRideSharingSystem {
         }
     }
     
-    // reading data
+    // Reads rides from the CSV file and schedules each line, in file order:
+    // type,pickupLocation,pickupTime,dropoffTime,dropoffLocation,driverId,riderIds
+    // (shared rides list their rider IDs separated by ';').
+    // methods take the rider ID(s) first.
+    // Returns the number of rides scheduled, or -1 if the file cannot be opened.    
     public int loadRidesFromCSV(String ridesFilePath) {
         int count = 0 ;
         try {
@@ -137,6 +151,8 @@ public class RideSharingSystem implements IRideSharingSystem {
     }
     
     
+    // Adds the rider to its three indexes. The ID is checked first, so a rejected
+    // rider is never left behind in any index. Returns false if the ID already exists.
     public boolean addRider( IRider rider ) {
        if ( rider == null || ridersById.findKey ( rider.getId() ) )
            return false ;
@@ -148,34 +164,44 @@ public class RideSharingSystem implements IRideSharingSystem {
 
     }
     
+    // Returns the rider with this ID, or null if there is none.
     public IRider searchRiderById (int riderId) {
         if ( ridersById.findKey(riderId) )
             return ridersById.retrieve() ;
         return null ;
     }
     
+    
+    // Riders whose full name matches exactly, sorted by ID (the inner BST of that name).
     public LinkedList<IRider> searchRidersByName(String fullName) {
         return listOf ( ridersByName, fullName ) ;
     }
 
+    
+    // Riders from the home city, sorted by ID (the inner BST of that city).
     public LinkedList<IRider> searchRidersByHomeCity(String homeCity) {
         return listOf ( ridersByHomeCity, homeCity ) ;
     }
     
     
-    
+    // All riders sorted by ID: an in-order traversal of the rider-ID index, O(n).
     public LinkedList<IRider> getAllRiders() {
         return ridersById.inOrder() ;
     }
     
     
     
+    // Removes the rider. Each of the rider's rides is handled first: a private ride
+    // is deleted; in a shared ride the rider leaves, and the ride is deleted only if
+    // no riders are left. Then the rider is removed from its three indexes.
+    // Returns false if there is no rider with this ID.
     public boolean removeRider(int riderId) {
         IRider rider = searchRiderById (riderId) ;
         
         if ( rider == null )
             return false ;
         
+        // inOrder() returns a separate list, so the schedule can change while we walk it
         LinkedList<IRide> rides = rider.getSchedule().inOrder() ;
         if ( !rides.empty() ) {
             rides.findFirst () ;
@@ -193,6 +219,9 @@ public class RideSharingSystem implements IRideSharingSystem {
 
     
     
+    // Adds the driver to its three indexes. The ID and the plate are both checked
+    // first, so a rejected driver is never left behind in any index.
+    // Returns false if the ID or the vehicle plate already exists.
     public boolean addDriver ( IDriver driver ) {
         if ( driver == null || driversById.findKey(driver.getId()) || driversByPlate.findKey(driver.getVehiclePlate()) )
             return false ;
@@ -204,7 +233,7 @@ public class RideSharingSystem implements IRideSharingSystem {
     }
     
     
-    
+    // Returns the driver with this ID, or null if there is none.
     public IDriver searchDriverById ( int driverId ) {
         if ( driversById.findKey( driverId ) )
             return driversById.retrieve() ;
@@ -212,25 +241,28 @@ public class RideSharingSystem implements IRideSharingSystem {
     }
     
     
-    
+    // Drivers of the vehicle type, sorted by ID (the inner BST of that type).
     public LinkedList < IDriver > searchDriversByVehicleType ( VehicleType vehicleType ) {
         return listOf ( driversByVehicleType , vehicleType ) ;
     }
     
     
-    
+    // All drivers sorted by ID: an in-order traversal of the driver-ID index, O(m).
     public LinkedList < IDriver > getAllDrivers () {
         return driversById.inOrder () ;
     }
     
     
-    
+    // Removes the driver: every ride of the driver is deleted from all indexes and
+    // schedules, then the driver is removed from its three indexes.
+    // Returns false if there is no driver with this ID.
     public boolean removeDriver ( int driverId ) {
         IDriver driver = searchDriverById ( driverId ) ;
         
         if ( driver == null )
             return false ;
         
+        // inOrder() returns a separate list, so deleting rides while walking it is safe
         LinkedList < IRide > rides = driver.getSchedule().inOrder() ;
         if ( !rides.empty() ) {
             rides.findFirst() ;
@@ -249,6 +281,10 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    // Schedules a private ride. The rider and the driver must exist, and the slot
+    // must not overlap any ride in either schedule. A conflict is found with a single
+    // search, getSchedule().findKey(timeSlot), because two time slots compare as
+    // equal (0) when they overlap. Returns the new ride ID, or -1 if a check fails.
     public int schedulePrivateRide( String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId, int driverId ) {
         IRider rider = searchRiderById ( riderId ) ;
         IDriver driver = searchDriverById ( driverId ) ;
@@ -269,6 +305,10 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    // Schedules a shared ride with at least two different riders. The driver and
+    // every rider must exist and be free during the slot. All checks are done
+    // before anything is stored, so if any check fails nothing changes (the new
+    // ride object is simply dropped). Returns the new ride ID, or -1.
     public int scheduleSharedRide ( String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int[] riderIds, int driverId ) {
         if ( timeSlot == null || riderIds == null || riderIds.length < 2 )
             return -1 ;
@@ -297,7 +337,8 @@ public class RideSharingSystem implements IRideSharingSystem {
     }
     
     
-    
+    // Deletes the ride from every index and from the schedules of its driver and
+    // riders. Returns false if there is no ride with this ID.
     public boolean cancelRide ( int rideId ) {
         if ( !ridesById.findKey(rideId) )
             return false ;
@@ -306,13 +347,16 @@ public class RideSharingSystem implements IRideSharingSystem {
     }
     
 
-    
+    // Rides from the pickup location, sorted by ride ID (the inner BST of that location).
     public LinkedList < IRide > searchRidesByPickupLocation ( String pickupLocation ) {
         return listOf ( ridesByPickupLocation, pickupLocation ) ;
     }
     
     
     
+    // Rides of every rider with this full name, found through the riders' schedules.
+    // A temporary BST keyed by ride ID removes repeats (two riders with the same name
+    // can share a ride) and gives the result sorted by ride ID.
     public LinkedList < IRide > searchRidesByRiderName ( String riderName ) {
         IBST < Integer, IRide > found = new BST < Integer, IRide > () ;
         LinkedList < IRider > riders = listOf ( ridersByName, riderName ) ;
@@ -328,24 +372,10 @@ public class RideSharingSystem implements IRideSharingSystem {
         
         return found.inOrder() ;
     }
+ 
     
-    
-    
-    private void addRides ( IBST < Integer, IRide > found, IPerson person ) {
-        LinkedList <IRide> rides = person.getSchedule().inOrder() ;
-        if ( rides.empty() )
-            return ;
-        rides.findFirst() ;
-        while ( true ) {
-            found.insert( rides.retrieve().getRideId(), rides.retrieve() ) ;
-            if ( rides.last() )
-                break ;
-            rides.findNext () ;
-        }
-    }
-    
-    
-    
+    // Participants of the shared ride with this ID, sorted by rider ID.
+    // Returns an empty list if the ride does not exist or is a private ride.
     public LinkedList < IRider > getSharedRideParticipants ( int rideId ) {
         if ( ! ridesById.findKey( rideId ) )
             return new LinkedList < IRider > () ;
@@ -357,18 +387,28 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    
+    // All rides alphabetically by pickup location, ties by ride ID: the outer BST
+    // is walked in order, and each inner BST (already sorted by ID) is added in order.
     public LinkedList < IRide > getAllRidesAlphabetically () {
         return joinRides ( ridesByPickupLocation.inOrder() ) ;
     }
     
     
     
+    
+    // Rides with from <= pickup time <= to, sorted by pickup time then ride ID.
+    // rangeSearch visits only the parts of the outer BST that can hold such times.
     public LinkedList < IRide > searchRidesByPickupTimeRange ( IDateTime from, IDateTime to ) {
         return joinRides ( ridesByPickupTime.rangeSearch( from, to ) ) ;
     }
 
     
     
+    
+    
+    // Drivers of the vehicle type with no ride overlapping the slot, sorted by ID.
+    // Each driver is checked with one search in their schedule.
     public LinkedList < IDriver > findAvailableDrivers ( ITimeSlot timeSlot, VehicleType vehicleType ) {
         LinkedList < IDriver > result = new LinkedList < IDriver > () ;
         LinkedList < IDriver > drivers = listOf ( driversByVehicleType, vehicleType ) ;
@@ -387,12 +427,19 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    
+    // Tree statistics
+    
+    // Number of nodes visited when the rider-ID index is searched for this ID.
     public int nbKeyCompRiderById ( int riderId ) {
         return ridersById.nbKeyComp(riderId) ;
     }
 
     
     
+    
+    // size() of the chosen index. For a BST inside a BST it is the number of
+    // keys of the outer BST (e.g. the number of different cities).
     public int indexSize ( IndexName index ) {
         switch ( index ) {
             
@@ -429,6 +476,9 @@ public class RideSharingSystem implements IRideSharingSystem {
 
     
     
+    
+    // height() of the chosen index. For a BST inside a BST it is the height of
+    // the outer BST.
     public int indexHeight ( IndexName index ) {
         switch ( index ) {
             
@@ -466,8 +516,31 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
-    // Helper methods
+    // --------- Helper methods ---------
     
+    
+        
+    // Puts every ride of the person's schedule into the temporary BST "found",
+    // keyed by ride ID. insert ignores a ride that is already there.
+    private void addRides ( IBST < Integer, IRide > found, IPerson person ) {
+        LinkedList <IRide> rides = person.getSchedule().inOrder() ;
+        if ( rides.empty() )
+            return ;
+        rides.findFirst() ;
+        while ( true ) {
+            found.insert( rides.retrieve().getRideId(), rides.retrieve() ) ;
+            if ( rides.last() )
+                break ;
+            rides.findNext () ;
+        }
+    }
+    
+    
+    
+    
+    // Used by removeRider. For a shared ride, the rider leaves it (removed from the
+    // participants and from the rider's schedule); the ride is deleted only if no
+    // riders are left. A private ride is always deleted.
     private void leaveRide ( IRider rider, IRide ride ) {
         if ( ride instanceof ISharedRide ) {
             ISharedRide shared = ( ISharedRide ) ride;
@@ -484,6 +557,7 @@ public class RideSharingSystem implements IRideSharingSystem {
   
 
     
+    // Inserts a new ride into the three ride indexes.
     private void addRideToIndexes ( IRide ride ) {
         ridesById.insert ( ride.getRideId(), ride ) ;
         addToIndex ( ridesByPickupTime, ride.getTimeSlot().getStart(), ride.getRideId(), ride ) ;
@@ -492,6 +566,10 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    
+    
+    // Removes a ride from the three ride indexes and from the schedules of its
+    // driver and of its rider (private ride) or every participant (shared ride).
     private void deleteRide ( IRide ride ) {
         ITimeSlot slot = ride.getTimeSlot() ;
         ridesById.removeKey( ride.getRideId() ) ;
@@ -516,6 +594,8 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    // Joins a list of inner BSTs into one list of rides: the rides of each inner BST
+    // in order of ride ID, one inner BST after the other. No sorting is needed.
     private LinkedList < IRide > joinRides ( LinkedList < IBST < Integer, IRide > > inners ) {
         LinkedList < IRide > result = new LinkedList < IRide > () ;
         if ( inners.empty() )
@@ -532,6 +612,8 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    
+    // Adds every ride of "from" to the end of "to", keeping their order.
     private void addAll ( LinkedList < IRide > to , LinkedList < IRide > from ) {
         if ( from.empty() )
             return ;
@@ -545,6 +627,9 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    // Adds an object to a non-unique-key index (a BST inside a BST).
+    // If the outer key exists, the object goes into its inner BST under its ID;
+    // otherwise a new inner BST holding the object is created and inserted.
     private <K extends Comparable<K>, T> void addToIndex(IBST<K, IBST<Integer, T>> index, K key, int id, T obj) {
         if ( index.findKey(key))
             index.retrieve().insert(id, obj);
@@ -557,6 +642,8 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    // Removes the object with this ID from a non-unique-key index. If its inner
+    // BST becomes empty, the outer key is removed too.
     private <K extends Comparable<K>, T> void removeFromIndex(IBST<K, IBST<Integer, T>> index, K key, int id) {
         if ( ! index.findKey ( key ))
             return ;
@@ -570,6 +657,8 @@ public class RideSharingSystem implements IRideSharingSystem {
     
     
     
+    // Returns the objects stored under the key of a non-unique-key index, sorted
+    // by ID, or an empty list (never null) if the key does not exist.
     private <K extends Comparable<K>, T> LinkedList<T> listOf(IBST<K, IBST<Integer, T>> index, K key) {
         if ( ! index.findKey( key ) )
             return new LinkedList <T> () ;
