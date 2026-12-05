@@ -4,7 +4,7 @@ import java.util.Scanner;
 // The command-line menu of Section 4: all input and output happens here.
 public class Main {
    static Scanner input = new Scanner(System.in);
-   static final boolean BALANCED = true;
+   static final boolean BALANCED = false ;
    static RideSharingSystem system = new RideSharingSystem(BALANCED);
 
     // Loads the three CSV files, then runs the menu until the user chooses 0.
