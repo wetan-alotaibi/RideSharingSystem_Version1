@@ -2,7 +2,7 @@ package pkg212_project2;
 
 public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
     private BSTNode<K, T> root, current;
-    private int size;                       // number of keys, kept by insert and removeKey
+    private int size;                      
 
     // Builds an empty tree.
     public BST() {
@@ -15,7 +15,7 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
         return root == null;
     }
 
-    // Returns the number of keys: the field, so no walk is needed (O(1)).
+    // Returns the number of keys.
     public int size() {
         return size;
     }
@@ -25,42 +25,41 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
         return current.data;
     }
 
-    // Searches for the key on one path down. Found: current is on its node.
-    // Not found: current is on the last node visited (the parent the key would get).
+    // Searches for the key on one path down. 
     public boolean findKey(K tkey) {
         BSTNode<K, T> p = root, q = root;
         if (empty())
             return false;
         while (p != null) {
             q = p;
-            if (tkey.compareTo(p.key) == 0) {          // p.key == tkey
+            if (tkey.compareTo(p.key) == 0) {          
                 current = p;
                 return true;
-            } else if (tkey.compareTo(p.key) < 0)       // tkey < p.key
+            } else if (tkey.compareTo(p.key) < 0)       
                 p = p.left;
             else
                 p = p.right;
         }
-        current = q;                                    // the last node visited
+        current = q;                                    
         return false;
     }
 
     // Inserts the key with its data as a new leaf; current goes to the new node.
     public boolean insert(K k, T val) {
         BSTNode<K, T> p, q = current;
-        // rule: keys are unique: a key already in is refused and current does not change
+        // rule: keys are unique
         if (findKey(k)) {
-            current = q;                                // findKey moved it
-            return false;                               // key already in
+            current = q;                                
+            return false;                               
         }
         p = new BSTNode<K, T>(k, val);
-        size++;                                         // one more key
+        size++;                                         
         if (empty()) {
             root = current = p;
             return true;
         } else {
             // current is the parent of the new key
-            if (k.compareTo(current.key) < 0)           // k < current.key
+            if (k.compareTo(current.key) < 0)           
                 current.left = p;
             else
                 current.right = p;
@@ -86,23 +85,23 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
         BSTNode<K, T> q, child = null;
         if (p == null)
             return null;
-        if (key.compareTo(p.key) < 0)                   // key < p.key
-            p.left = remove_aux(key, p.left, flag);     // go left
-        else if (key.compareTo(p.key) > 0)              // key > p.key
-            p.right = remove_aux(key, p.right, flag);   // go right
-        else {                                          // key is found
+        if (key.compareTo(p.key) < 0)                   
+            p.left = remove_aux(key, p.left, flag);     
+        else if (key.compareTo(p.key) > 0)              
+            p.right = remove_aux(key, p.right, flag);   
+        else {                                          
             flag.set(true);
             // rule: two children: the smallest key of the right subtree takes the node's place
             if (p.left != null && p.right != null) {
                 q = find_min(p.right);
                 p.key = q.key;
                 p.data = q.data;
-                p.right = remove_aux(q.key, p.right, flag);   // that node is case 1 or 2
+                p.right = remove_aux(q.key, p.right, flag);   
             } else {
                 // rule: no child or one child: the child (or null) takes the node's place
-                if (p.right == null)                    // one child
+                if (p.right == null)                    
                     child = p.left;
-                else if (p.left == null)                // one child
+                else if (p.left == null)                
                     child = p.right;
                 return child;
             }
@@ -141,7 +140,7 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
     }
 
     // Adds the data of the nodes of p in the range, visiting only the sides that can hold some
-    // (intervalSearch in the slides).
+    
     private void recRange(BSTNode<K, T> p, K low, K high, LinkedList<T> result) {
         if (p == null)
             return;
@@ -171,10 +170,10 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
 
     // Returns the number of nodes a search for the key visits; the tree and current do not change.
     public int nbKeyComp(K key) {
-        BSTNode<K, T> p = root;                         // p walks, current stays where it is
+        BSTNode<K, T> p = root;                         
         int count = 0;
         while (p != null) {
-            count++;                                    // one comparison with this node
+            count++;                                    
             if (key.compareTo(p.key) == 0)
                 return count;
             else if (key.compareTo(p.key) < 0)
